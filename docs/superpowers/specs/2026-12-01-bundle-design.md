@@ -112,7 +112,8 @@ Ordem normativa:
 3. **Soma das peças:** `items_total = Σ quantity_i × unit_i`.
 4. **Preço inicial do conjunto:** `base_price` se declarado (preço fechado), senão `items_total`.
 5. **Rulesets do conjunto:** `BASE → SUBTOTAL → TOTAL` como em §5.2 (passos 7 a 12). O fato
-   `bundle.items_total` fica disponível nas condições. Um desconto sobre a soma é
+   `bundle.items_total` fica disponível nas condições. Nos rulesets do conjunto, `BASE_PRICE` (ex.: `TAX`)
+   é o preço inicial do passo 4. Um desconto sobre a soma é
    `{ "operation": "DISCOUNT", "rate": 10 }`.
 6. **Faixa sugerida:** igual ao passo 13 de §5.2, sobre o `total` do conjunto.
 7. **Rateio por item** (normativo, determinístico). Serve a quem desdobra o conjunto em linhas
@@ -130,9 +131,9 @@ Resultado do cálculo de um `BUNDLE` (acréscimo ao resultado comum):
 
 ```jsonc
 {
-  "total": 188006.45,
-  "items_total": 208896.05,
-  "savings": 20889.60,               // items_total − total; pode ser negativo
+  "total": 188006.73,
+  "items_total": 208896.37,
+  "savings": 20889.64,               // items_total − total; pode ser negativo
   "bundle_items": [
     { "id": "poltrona", "product_id": "polt_onda_0080", "quantity": 2,
       "selected_option_ids": [], "unit_price": 46967.25,

@@ -858,12 +858,13 @@ function checkBundleItems(
       const itemPath = `${productPath}/bundle_items[${j}]`;
       const itemId = typeof item.id === "string" ? item.id : `index_${j}`;
       const pieceId = item.product_id;
-      if (typeof pieceId !== "string" || pieceId.trim().length === 0) {
-        // Schema ja cobre product_id ausente/vazio.
+      if (typeof pieceId !== "string") {
+        // Schema ja cobre product_id ausente ou de outro tipo.
         continue;
       }
 
-      const piece = byId.get(pieceId);
+      // minLength 1 do schema aceita " ": so espaco nunca e um product.id valido.
+      const piece = pieceId.trim().length === 0 ? undefined : byId.get(pieceId);
       if (!piece) {
         issues.push({
           code: "MISSING_BUNDLE_ITEM",

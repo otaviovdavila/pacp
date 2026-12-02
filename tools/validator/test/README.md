@@ -86,6 +86,7 @@ Garantem que um arquivo `PRODUCT` avulso tem seus `rulesets`/`tables` validados 
 | `bundle_invalid_zero_quantity.json` | `[SCHEMA]` (exclusiveMinimum) | PRODUCT `role=BUNDLE` com item `quantity: 0`. |
 | `bundle_invalid_duplicate_item_id.json` | `DUPLICATE_BUNDLE_ITEM_ID` | PRODUCT `role=BUNDLE` com dois itens `id="poltrona"` (checagem auto-contida, roda sem catálogo). |
 | `bundle_invalid_missing_item.json` | `MISSING_BUNDLE_ITEM` | CATALOG: item aponta para `product_id` que não existe no catálogo. |
+| `bundle_invalid_blank_item.json` | `MISSING_BUNDLE_ITEM` | CATALOG: item com `product_id: " "` (o `minLength 1` do schema aceita só espaço). |
 | `bundle_invalid_item_role.json` | `INVALID_BUNDLE_ITEM_ROLE` | CATALOG: item aponta para produto `role=FAMILY`. |
 | `bundle_invalid_unknown_option.json` | `UNKNOWN_BUNDLE_OPTION` | CATALOG: `option_ids` com option que não existe em `options[]` da peça. |
 | `bundle_invalid_conflicting_options.json` | `CONFLICTING_BUNDLE_OPTIONS` | CATALOG: item fixa duas options do mesmo atributo `cor`. |
@@ -136,10 +137,11 @@ Os fixtures CATALOG que precisam carregar produtos via `product_refs` usam arqui
 | `prod_family_standalone_target.json` | `family_invalid_module_pointing_to_standalone.json` |
 | `prod_family_module_to_standalone.json` | `family_invalid_module_pointing_to_standalone.json` |
 | `prod_ref_bad_lookup.json` | `catalog_ref_product_invalid_rule.json` |
-| `prod_bundle_piece_chair.json` | `bundle_invalid_missing_item.json`, `bundle_invalid_unknown_option.json`, `bundle_invalid_conflicting_options.json` |
+| `prod_bundle_piece_chair.json` | `bundle_invalid_missing_item.json`, `bundle_invalid_blank_item.json`, `bundle_invalid_unknown_option.json`, `bundle_invalid_conflicting_options.json` |
 | `prod_bundle_piece_family.json` | `bundle_invalid_item_role.json` |
 | `prod_bundle_piece_sales_unit.json` | `bundle_invalid_unsupported_item.json` |
 | `prod_bundle_missing_item.json` | `bundle_invalid_missing_item.json` |
+| `prod_bundle_blank_item.json` | `bundle_invalid_blank_item.json` |
 | `prod_bundle_family_item.json` | `bundle_invalid_item_role.json` |
 | `prod_bundle_unknown_option.json` | `bundle_invalid_unknown_option.json` |
 | `prod_bundle_conflicting_options.json` | `bundle_invalid_conflicting_options.json` |

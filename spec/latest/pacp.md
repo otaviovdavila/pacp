@@ -200,7 +200,7 @@ Em PACP, `product.attribute_values` PODE ser usado para declarar valores fixos d
 | Fato | Tipo | Operadores |
 |---|---|---|
 | `supplied_materials.<id>.source` | enum (`FACTORY`/`CUSTOMER`) | `EQ`, `NEQ`, `IN`, `NOT_IN` |
-| `supplied_materials.<id>.quantity` | number | `EQ`, `NEQ`, `LT`, `LTE`, `GT`, `GTE`, `BETWEEN` |
+| `supplied_materials.<id>.quantity` | number | `EQ`, `NEQ`, `LT`, `LTE`, `GT`, `GTE` |
 | `supplied_materials.any.source` | enum | `EQ` (verdadeiro se PELO MENOS UM material tem essa fonte) |
 | `supplied_materials.all.source` | enum | `EQ` (verdadeiro se TODOS têm essa fonte) |
 
@@ -417,7 +417,7 @@ Esta seção é normativa para produtos com `role="BUNDLE"` (§4.12).
 2. **Preço de cada peça:** o motor DEVE rodar o pipeline normativo (§5.2) para a peça com `selection_i` e o mesmo `context`, obtendo `unit_i` = `total` da peça (incluindo constraints, dependencies e rulesets da própria peça). Se **qualquer** peça bloquear, o conjunto DEVE bloquear, e o resultado DEVE informar o `bundle_item.id` e o motivo do bloqueio da peça.
 3. **Soma das peças:** `items_total = Σ quantity_i × unit_i`.
 4. **Preço inicial do conjunto:** `base_price` do conjunto, se declarado (preço fechado); senão `items_total`.
-5. **Rulesets do conjunto:** a partir do preço inicial, aplicar os rulesets do conjunto (`ruleset_ids`) na ordem `BASE → SUBTOTAL → TOTAL` e o pós-processamento, como nos passos 7 a 12 da §5.2. O fato `bundle.items_total` (number; operadores `EQ`, `NEQ`, `LT`, `LTE`, `GT`, `GTE`, `BETWEEN`) DEVE estar disponível nas condições (`when`). Um desconto sobre a soma é `{ "operation": "DISCOUNT", "rate": 10 }`.
+5. **Rulesets do conjunto:** a partir do preço inicial, aplicar os rulesets do conjunto (`ruleset_ids`) na ordem `BASE → SUBTOTAL → TOTAL` e o pós-processamento, como nos passos 7 a 12 da §5.2. O fato `bundle.items_total` (number; operadores `EQ`, `NEQ`, `LT`, `LTE`, `GT`, `GTE`) DEVE estar disponível nas condições (`when`). Dentro dos rulesets do conjunto, toda referência a `product.base_price` (ex.: `TAX` com `base="BASE_PRICE"`, §6) DEVE usar o **preço inicial** do passo 4, que é `base_price` quando declarado e `items_total` quando não. Um desconto sobre a soma é `{ "operation": "DISCOUNT", "rate": 10 }`.
 6. **Faixa sugerida:** igual ao passo 13 da §5.2, comparando o `total` do conjunto com `suggested_min_price`/`suggested_max_price` do conjunto.
 7. **Rateio por item** (normativo, determinístico). Serve a quem desdobra o conjunto em linhas:
    - `factor = total / items_total`. Se `items_total = 0` e `total ≠ 0`, o motor DEVE bloquear com `BUNDLE_ALLOCATION_UNDEFINED`. Se ambos forem `0`, todo `allocated_total_i` é `0`.
@@ -426,7 +426,7 @@ Esta seção é normativa para produtos com `role="BUNDLE"` (§4.12).
    - `allocated_unit_price_i = allocated_total_i / quantity_i`, sem arredondamento.
    - Quem desdobra o conjunto em linhas DEVE usar `allocated_total_i` como total da linha (e não `allocated_unit_price_i × quantidade`, que pode divergir por arredondamento).
 
-O rateio assume `total` com no máximo 2 casas decimais. Recomenda-se que o conjunto aplique `ROUND` com `precision: 2` no `TOTAL` (como no exemplo oficial); sem isso, o resíduo pode ter mais de 2 casas e é somado como está. Os valores do exemplo abaixo assumem aritmética decimal exata e `ROUND` half-up.
+O rateio assume `total` com no máximo 2 casas decimais. Recomenda-se que o conjunto aplique `ROUND` com `precision: 2` no `TOTAL` (como no exemplo oficial); sem isso, o resíduo pode ter mais de 2 casas e é somado como está. Esta versão não normatiza o modo de arredondamento do `ROUND` (§6) nem a aritmética: valores que caem em empate de meio centavo podem divergir entre motores (decimal exato × IEEE-754). Os valores do exemplo abaixo foram escolhidos fora de empate e dão o mesmo resultado nas duas aritméticas.
 
 **Resultado** (acréscimo ao resultado comum de §5.2: `total`, `subtotal`, `suggested_range` quando aplicável):
 
@@ -438,24 +438,24 @@ Exemplo (conjunto ONDA de `spec/latest/examples/bundle_conjunto.json`, sem escol
 
 ```json
 {
-  "total": 188006.45,
-  "items_total": 208896.05,
-  "savings": 20889.60,
+  "total": 188006.73,
+  "items_total": 208896.37,
+  "savings": 20889.64,
   "bundle_items": [
     { "id": "poltrona", "product_id": "prod_poltrona_onda", "quantity": 2,
       "selected_option_ids": [], "unit_price": 46967.25,
       "allocated_total": 84541.05, "allocated_unit_price": 42270.525 },
     { "id": "sofa", "product_id": "prod_sofa_onda", "quantity": 1,
       "selected_option_ids": ["opt_sofa_onda_tecido_linho"], "unit_price": 80014.55,
-      "allocated_total": 72013.10, "allocated_unit_price": 72013.10 },
+      "allocated_total": 72013.09, "allocated_unit_price": 72013.09 },
     { "id": "mesa", "product_id": "prod_mesa_centro_onda", "quantity": 1,
-      "selected_option_ids": [], "unit_price": 34947.00,
-      "allocated_total": 31452.30, "allocated_unit_price": 31452.30 }
+      "selected_option_ids": [], "unit_price": 34947.32,
+      "allocated_total": 31452.59, "allocated_unit_price": 31452.59 }
   ]
 }
 ```
 
-`items_total = 2 × 46967,25 + 80014,55 + 34947,00 = 208896,05`; `DISCOUNT rate 10` → `188006,445`; `ROUND 2` → `188006,45`. Com `factor = 188006,45 / 208896,05`, os itens rateados somam `84541,05 + 72013,10 + 31452,30 = 188006,45` (resíduo 0).
+`items_total = 2 × 46967,25 + 80014,55 + 34947,32 = 208896,37`; `DISCOUNT rate 10` → `188006,733`; `ROUND 2` → `188006,73`. Com `factor = 188006,73 / 208896,37`, os itens rateados somam `84541,05 + 72013,09 + 31452,59 = 188006,73` (resíduo 0).
 
 ## 6. Operações do engine
 
@@ -471,7 +471,7 @@ As operações abaixo são normativas:
 - `ROUND`: arredonda para precisão configurada.
 - `CAP`: aplica teto máximo.
 - `FLOOR`: aplica piso mínimo.
-- `TAX`: soma percentual (`rate`) sobre uma base de incidência (`base`). `base="CURRENT"` (default) incide sobre o valor corrente na cadeia (mesmo comportamento acumulativo de `PERCENT_OF`); `base="BASE_PRICE"` incide sobre `product.base_price`, independente do valor já acumulado por regras anteriores. Fórmula: `result = current + (base_incidente * rate / 100)`, onde `base_incidente` é o valor corrente (`CURRENT`) ou `product.base_price` (`BASE_PRICE`).
+- `TAX`: soma percentual (`rate`) sobre uma base de incidência (`base`). `base="CURRENT"` (default) incide sobre o valor corrente na cadeia (mesmo comportamento acumulativo de `PERCENT_OF`); `base="BASE_PRICE"` incide sobre `product.base_price`, independente do valor já acumulado por regras anteriores. Fórmula: `result = current + (base_incidente * rate / 100)`, onde `base_incidente` é o valor corrente (`CURRENT`) ou `product.base_price` (`BASE_PRICE`). Em um `BUNDLE`, `BASE_PRICE` é o preço inicial do conjunto (§5.6, passo 4).
 - `DISCOUNT`: subtrai um desconto do valor corrente. `value` (R$ fixo) OU `rate` (percentual do valor corrente) — exatamente um. `result = current - value` ou `result = current - (current * rate / 100)`. DISCOUNT PODE produzir valor negativo; não há piso automático — usar `FLOOR` se necessário.
 
 Erros normativos:
