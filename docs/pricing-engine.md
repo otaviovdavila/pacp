@@ -51,6 +51,24 @@ Este guia descreve como um engine compatível com PACP DEVE processar um documen
 - `LOOKUP` sem célula encontrada DEVE seguir fallback ou falhar explicitamente.
 - Entrada inválida NÃO DEVE gerar preço parcial silencioso.
 
+## Conjuntos (`role="BUNDLE"`)
+
+Um `BUNDLE` não tem configuração própria: o engine precifica as peças e depois o conjunto (spec §5.6).
+
+Entrada extra: `item_selections` = `{ <bundle_item.id>: [option_id, ...] }`, com as escolhas abertas de cada item.
+
+1. Para cada item, `selection = item.option_ids ∪ item_selections[item.id]`. Escolha aberta para atributo já fixado → bloqueio `BUNDLE_OPTION_PINNED`. Chave de `item_selections` que não é `id` de item → bloqueio `UNKNOWN_BUNDLE_ITEM_SELECTION`.
+2. Rodar o pipeline normal (acima) para cada peça com essa seleção e o mesmo `context`: `unit_price` = `total` da peça. Peça bloqueada bloqueia o conjunto, informando o `bundle_item.id` e o motivo.
+3. `items_total = Σ quantity × unit_price`.
+4. Preço inicial do conjunto: `base_price` do conjunto, se declarado (preço fechado); senão `items_total`.
+5. Aplicar os rulesets do conjunto (`BASE → SUBTOTAL → TOTAL` + pós-processamento). O fato `bundle.items_total` fica disponível em `when`. Desconto sobre a soma: `{ "operation": "DISCOUNT", "rate": 10 }`.
+6. `suggested_range` do conjunto, se declarado.
+7. Rateio: `factor = total / items_total`; `allocated_total = round_half_up(quantity × unit_price × factor, 2)`; o resíduo `total − Σ allocated_total` vai para o item de maior `allocated_total` (empate: primeiro na ordem de `bundle_items`). `allocated_unit_price = allocated_total / quantity`, sem arredondar. `items_total = 0` com `total ≠ 0` → bloqueio `BUNDLE_ALLOCATION_UNDEFINED`.
+
+Output extra: `items_total`, `savings` (`items_total − total`, pode ser negativo) e `bundle_items[]` com `id`, `product_id`, `quantity`, `selected_option_ids`, `unit_price`, `allocated_total`, `allocated_unit_price`. Quem desdobra o conjunto em linhas usa `allocated_total` como total da linha.
+
+Use `ROUND` com `precision: 2` no `TOTAL` do conjunto para o rateio fechar em centavos. Exemplo completo: `spec/latest/examples/bundle_conjunto.json` (total 188006,45 para items_total 208896,05 com 10% de desconto).
+
 ### Passo 5: Resolução de `supplied_materials`
 
 Após normalização de `sales_unit` e antes de inicializar `base_price`, o engine resolve, para cada `supplied_material` declarado no produto:
